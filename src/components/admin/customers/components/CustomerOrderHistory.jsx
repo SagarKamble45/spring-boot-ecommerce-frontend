@@ -1,5 +1,6 @@
 
 import { ShoppingBag } from "lucide-react";
+import { formatOrderDateTime } from "../../../../utils/orderDateTime";
 
 const STATUS_STYLES = {
   DELIVERED: "bg-green-50 text-green-700",
@@ -17,23 +18,15 @@ const CustomerOrderHistory = ({ orders = [] }) => {
       maximumFractionDigits: 2,
     }).format(Number(amount) || 0);
 
-  const formatDate = (date) => {
-    if (!date) return "—";
-
-    return new Date(date).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  };
-
   if (!orders.length) {
     return (
       <div className="rounded-xl border border-dashed border-slate-200 py-12 text-center">
         <ShoppingBag size={32} className="mx-auto text-slate-300" />
+
         <p className="mt-3 font-semibold text-slate-700">
           No orders yet
         </p>
+
         <p className="mt-1 text-sm text-slate-400">
           This customer hasn't placed any orders.
         </p>
@@ -47,7 +40,7 @@ const CustomerOrderHistory = ({ orders = [] }) => {
         <thead className="bg-slate-50">
           <tr className="text-xs uppercase tracking-wider text-slate-400">
             <th className="px-5 py-4 font-semibold">Order ID</th>
-            <th className="px-5 py-4 font-semibold">Date</th>
+            <th className="px-5 py-4 font-semibold">Date & Time</th>
             <th className="px-5 py-4 font-semibold">Items</th>
             <th className="px-5 py-4 font-semibold">Amount</th>
             <th className="px-5 py-4 font-semibold">Payment</th>
@@ -67,7 +60,7 @@ const CustomerOrderHistory = ({ orders = [] }) => {
                 </td>
 
                 <td className="px-5 py-4 whitespace-nowrap text-slate-600">
-                  {formatDate(order.orderDate)}
+                  {formatOrderDateTime(order.orderDate)}
                 </td>
 
                 <td className="px-5 py-4 text-slate-600">

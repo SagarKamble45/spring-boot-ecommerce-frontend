@@ -1,5 +1,7 @@
+
 import { FaShoppingBag, FaHistory, FaCalendarAlt, FaBox } from "react-icons/fa";
 import { Link } from "react-router-dom";
+import { formatOrderDateTime } from "../../utils/orderDateTime";
 
 const formatCurrency = (amount) =>
   new Intl.NumberFormat("en-IN", {
@@ -7,22 +9,6 @@ const formatCurrency = (amount) =>
     currency: "INR",
     maximumFractionDigits: 2,
   }).format(Number(amount) || 0);
-
-const formatDate = (date) => {
-  if (!date) return "Date unavailable";
-
-  const parsedDate = new Date(`${date}T00:00:00`);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "Date unavailable";
-  }
-
-  return parsedDate.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-};
 
 const getStatusStyle = (status = "") => {
   const value = status.toLowerCase();
@@ -134,55 +120,62 @@ function RecentActivity({
       {/* Recent Orders */}
       {!loading && !error && recentOrders.length > 0 && (
         <div className="space-y-5">
-          {recentOrders.map((order, index) => (
-            <div key={order.orderId} className="flex gap-4">
-              {/* Activity Icon */}
-              <div className="flex flex-col items-center">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                  <FaShoppingBag />
-                </div>
+          {recentOrders.map((order, index) => {
+            const status =
+              order.customerOrderStatus ||
+              order.orderStatus ||
+              "Status unavailable";
 
-                {index !== recentOrders.length - 1 && (
-                  <div className="mt-2 w-px flex-1 bg-slate-200" />
-                )}
-              </div>
-
-              {/* Activity Details */}
-              <div className="min-w-0 flex-1 pb-2">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-800">
-                      Order #{order.orderId}
-                    </h3>
-
-                    <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-                      <FaCalendarAlt />
-                      {formatDate(order.orderDate)}
-                    </p>
+            return (
+              <div key={order.orderId} className="flex gap-4">
+                {/* Activity Icon */}
+                <div className="flex flex-col items-center">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <FaShoppingBag />
                   </div>
 
-                  <span
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold ${getStatusStyle(
-                      order.orderStatus,
-                    )}`}
-                  >
-                    {order.orderStatus || "Status unavailable"}
-                  </span>
+                  {index !== recentOrders.length - 1 && (
+                    <div className="mt-2 w-px flex-1 bg-slate-200" />
+                  )}
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-500">
-                  <span className="flex items-center gap-1.5">
-                    <FaBox />
-                    {order.orderItems?.length || 0} items
-                  </span>
+                {/* Activity Details */}
+                <div className="min-w-0 flex-1 pb-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-800">
+                        Order #{order.orderId}
+                      </h3>
 
-                  <span className="font-semibold text-slate-800">
-                    {formatCurrency(order.totalAmount)}
-                  </span>
+                      <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                        <FaCalendarAlt />
+                        {formatOrderDateTime(order.orderDate)}
+                      </p>
+                    </div>
+
+                    <span
+                      className={`rounded-full border px-3 py-1 text-xs font-semibold ${getStatusStyle(
+                        status
+                      )}`}
+                    >
+                      {status}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                    <span className="flex items-center gap-1.5">
+                      <FaBox />
+                      {order.orderItems?.length || 0} items
+                    </span>
+
+                    <span className="font-semibold text-slate-800">
+                      {formatCurrency(order.totalAmount)}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

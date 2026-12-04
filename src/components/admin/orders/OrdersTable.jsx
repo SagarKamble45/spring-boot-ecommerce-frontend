@@ -1,3 +1,4 @@
+
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -19,7 +20,7 @@ import { formatDate, normalizeStatus } from "./utils/orderFormat";
 import FeatureError from "../shared/FeatureError";
 
 /* ------------------------------------------------------------------ */
-/*  Orders table                                                       */
+/* Orders table                                                        */
 /* ------------------------------------------------------------------ */
 export default function OrdersTable({
   orders = [],
@@ -82,8 +83,7 @@ export default function OrdersTable({
     onFilterChange,
   });
 
-  // Dropdown options include the selected value so a <select> never points
-  // at a value that does not exist in its available options.
+  // Include the selected value so the select always has a valid option.
   const statusOptions = useMemo(() => {
     const fromData = tableRecords.map((order) => order.status).filter(Boolean);
     const base = statusOptionsProp ?? [...KNOWN_STATUSES, ...fromData];
@@ -157,10 +157,12 @@ export default function OrdersTable({
     <div className="flex max-h-[75vh] min-h-0 flex-1 flex-col rounded-2xl border border-slate-100 bg-white shadow-sm xl:max-h-none">
       {/* TITLE */}
       <div className="px-4 pt-4">
-        <h2 className="text-lg font-semibold text-slate-900">Orders List</h2>
+        <h2 className="text-lg font-semibold text-slate-900">
+          Orders List
+        </h2>
       </div>
 
-      {/* TOOLBAR ⇄ BULK ACTION BAR */}
+      {/* TOOLBAR OR BULK ACTION BAR */}
       {selected.length > 0 ? (
         <OrdersBulkActionBar
           selectedCount={selected.length}
@@ -193,7 +195,7 @@ export default function OrdersTable({
         </div>
       )}
 
-      {/* TABLE: only this part scrolls; header row stays visible */}
+      {/* TABLE */}
       <div
         className={`min-h-0 flex-1 overflow-auto transition-opacity ${
           dimmed ? "opacity-60" : ""
@@ -214,7 +216,7 @@ export default function OrdersTable({
 
               <th className="py-2.5 pr-4">Order ID</th>
               <th className="py-2.5 pr-4">Customer</th>
-              <th className="py-2.5 pr-4">Date</th>
+              <th className="py-2.5 pr-4">Date & Time</th>
               <th className="py-2.5 pr-4 text-right">Amount</th>
               <th className="py-2.5 pr-4 pl-6">Payment</th>
               <th className="py-2.5 pr-4">Status</th>
@@ -264,7 +266,9 @@ export default function OrdersTable({
                       </button>
                     </>
                   ) : (
-                    <p className="text-sm text-slate-400">No orders yet.</p>
+                    <p className="text-sm text-slate-400">
+                      No orders yet.
+                    </p>
                   )}
                 </td>
               </tr>
@@ -273,7 +277,7 @@ export default function OrdersTable({
         </table>
       </div>
 
-      {/* PAGINATION: pinned to the bottom of the card */}
+      {/* PAGINATION */}
       <OrdersPagination
         page={page}
         totalPages={totalPages}
@@ -284,11 +288,16 @@ export default function OrdersTable({
         onPageChange={onPageChange}
       />
 
+      {/* ORDER DETAILS DRAWER */}
       <DetailsDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={active ? `Order #${active.id}` : ""}
-        subtitle={active ? `Placed on ${formatDate(active.orderDate)}` : ""}
+        subtitle={
+          active
+            ? `Placed on ${formatDate(active.orderDate)}`
+            : ""
+        }
       >
         {active && (
           <OrderDrawer

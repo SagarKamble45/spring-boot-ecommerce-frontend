@@ -387,34 +387,28 @@ export const logOutUser = (navigate, toast) => async (dispatch) => {
   }
 };
 
-
-export const addUpdateUserAddress =
-  (newAddress, toast) => async (dispatch) => {
-    try {
-      if (newAddress.addressId) {
-        await api.put(
-          `addresses/${newAddress.addressId}`,
-          newAddress
-        );
-        toast.success("Address updated successfully");
-      } else {
-        await api.post("addresses", newAddress);
-        toast.success("Address saved successfully");
-      }
-
-      await dispatch(getUserAddresses());
-      return true;
-    } catch (error) {
-      const message =
-        error?.response?.data?.message ||
-        error?.response?.data?.error ||
-        "Something went wrong";
-
-      toast.error(message);
-      return false;
+export const addUpdateUserAddress = (newAddress, toast) => async (dispatch) => {
+  try {
+    if (newAddress.addressId) {
+      await api.put(`addresses/${newAddress.addressId}`, newAddress);
+      toast.success("Address updated successfully");
+    } else {
+      await api.post("addresses", newAddress);
+      toast.success("Address saved successfully");
     }
-  };
 
+    await dispatch(getUserAddresses());
+    return true;
+  } catch (error) {
+    const message =
+      error?.response?.data?.message ||
+      error?.response?.data?.error ||
+      "Something went wrong";
+
+    toast.error(message);
+    return false;
+  }
+};
 
 export const getUserAddresses = () => async (dispatch) => {
   dispatch({ type: "ADDRESS_LOADING" });
@@ -1450,8 +1444,6 @@ export const getMyProfile = () => async (dispatch) => {
   }
 };
 
-
-
 // Update the currently authenticated user's profile
 export const updateMyProfile = (profileData) => async (dispatch) => {
   dispatch({ type: "PROFILE_UPDATE_LOADING" });
@@ -1499,10 +1491,7 @@ export const changeMyPassword = (passwordData) => async (dispatch) => {
       newPassword: passwordData.newPassword,
     };
 
-    const { data } = await api.put(
-      "/user/profile/change-password",
-      payload
-    );
+    const { data } = await api.put("/user/profile/change-password", payload);
 
     dispatch({
       type: "PASSWORD_UPDATE_SUCCESS",
@@ -1528,38 +1517,33 @@ export const changeMyPassword = (passwordData) => async (dispatch) => {
   }
 };
 
-export const deleteUserAddress =
-  (addressId, toast) => async (dispatch) => {
-    dispatch({ type: "ADDRESS_MUTATION_LOADING" });
+export const deleteUserAddress = (addressId, toast) => async (dispatch) => {
+  dispatch({ type: "ADDRESS_MUTATION_LOADING" });
 
-    try {
-      await api.delete(`/addresses/${addressId}`);
+  try {
+    await api.delete(`/addresses/${addressId}`);
 
-      toast.success("Address deleted successfully");
+    toast.success("Address deleted successfully");
 
-      await dispatch(getUserAddresses());
-      dispatch({ type: "ADDRESS_MUTATION_SUCCESS" });
+    await dispatch(getUserAddresses());
+    dispatch({ type: "ADDRESS_MUTATION_SUCCESS" });
 
-      return true;
-    } catch (error) {
-      const message =
-        error?.response?.data?.message ||
-        error?.response?.data?.error ||
-        "Failed to delete address";
+    return true;
+  } catch (error) {
+    const message =
+      error?.response?.data?.message ||
+      error?.response?.data?.error ||
+      "Failed to delete address";
 
-      dispatch({
-        type: "ADDRESS_MUTATION_ERROR",
-        payload: message,
-      });
+    dispatch({
+      type: "ADDRESS_MUTATION_ERROR",
+      payload: message,
+    });
 
-      toast.error(message);
-      return false;
-    }
-  };
-
-
-
-
+    toast.error(message);
+    return false;
+  }
+};
 
 // ==========================================
 // Customer - My Orders
@@ -1603,4 +1587,311 @@ export const getMyOrders =
     }
   };
 
-  
+// Seller APIs
+const getSellerProductErrorMessage = (error, fallback) =>
+  error?.response?.data?.message ||
+  error?.response?.data?.error ||
+  (typeof error?.response?.data === "string" ? error.response.data : null) ||
+  error?.message ||
+  fallback;
+
+// Fetch the logged-in seller's products.
+export const fetchSellerProducts =
+  (queryString = "") =>
+  async (dispatch) => {
+    dispatch({ type: "SELLER_PRODUCTS_LOADING" });
+
+    try {
+      const { data } = await api.get(
+        `/seller/products${queryString ? `?${queryString}` : ""}`,
+      );
+
+      dispatch({
+        type: "FETCH_SELLER_PRODUCTS",
+        payload: data.content ?? [],
+        pageNumber: data.pageNumber,
+        pageSize: data.pageSize,
+        totalElements: data.totalElements,
+        totalPages: data.totalPages,
+        lastPage: data.lastPage,
+      });
+
+      return data;
+    } catch (error) {
+      dispatch({
+        type: "SELLER_PRODUCTS_ERROR",
+        payload: getSellerProductErrorMessage(
+          error,
+          "Failed to fetch your products",
+        ),
+      });
+
+      return null;
+    }
+  };
+
+// Add a product, then upload its image if supplied.
+export const createSellerProduct =
+  ({ categoryId, product, imageFile }, toast, setLoader) =>
+  async () => {
+    try {
+      setLoader(true);
+
+      const { data: created } = await api.post(
+        `/seller/categories/${categoryId}/products`,
+        product,
+      );
+
+      if (imageFile) {
+        const form = new FormData();
+        form.append("image", imageFile);
+
+        await api.put(`/seller/products/${created.productId}/image`, form);
+      }
+
+      toast.success("Product added successfully");
+      return { ok: true, data: created };
+    } catch (error) {
+      const message = getSellerProductErrorMessage(
+        error,
+        "Failed to add product",
+      );
+
+      toast.error(message);
+      return { ok: false };
+    } finally {
+      setLoader(false);
+    }
+  };
+
+// Update an existing seller product.
+export const updateSellerProduct =
+  ({ productId, product, imageFile }, toast, setLoader) =>
+  async () => {
+    try {
+      setLoader(true);
+
+      const { data: updated } = await api.put(
+        `/seller/products/${productId}`,
+        product,
+      );
+
+      if (imageFile) {
+        const form = new FormData();
+        form.append("image", imageFile);
+
+        await api.put(`/seller/products/${productId}/image`, form);
+      }
+
+      toast.success("Product updated successfully");
+      return { ok: true, data: updated };
+    } catch (error) {
+      const message = getSellerProductErrorMessage(
+        error,
+        "Failed to update product",
+      );
+
+      toast.error(message);
+      return { ok: false };
+    } finally {
+      setLoader(false);
+    }
+  };
+
+// Delete a seller-owned product.
+export const deleteSellerProduct = (product, toast) => async () => {
+  const productId = product.productId ?? product.id;
+  const productName = product.productName ?? product.name ?? "Product";
+
+  try {
+    await api.delete(`/seller/products/${productId}`);
+
+    toast.success(`"${productName}" deleted successfully`);
+    return true;
+  } catch (error) {
+    toast.error(
+      getSellerProductErrorMessage(error, "Failed to delete product"),
+    );
+    toast.error(message);
+
+    return false;
+  }
+};
+
+
+
+// ==========================================
+// Seller - Orders
+// ==========================================
+
+// Fetch paginated orders containing this seller's products.
+export const fetchSellerOrders =
+  (queryString = "") =>
+  async (dispatch) => {
+    try {
+      dispatch({ type: "SELLER_ORDERS_LOADING" });
+
+      const { data } = await api.get(
+        `/seller/orders${queryString ? `?${queryString}` : ""}`
+      );
+
+      dispatch({
+        type: "FETCH_SELLER_ORDERS",
+        payload: data.content ?? [],
+        pageNumber: data.pageNumber,
+        pageSize: data.pageSize,
+        totalElements: data.totalElements,
+        totalPages: data.totalPages,
+        lastPage: data.lastPage,
+      });
+
+      return data;
+    } catch (error) {
+      const message =
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        "Failed to fetch seller orders";
+
+      dispatch({
+        type: "SELLER_ORDERS_ERROR",
+        payload: message,
+      });
+
+      return null;
+    }
+  };
+
+// Fetch the seller's order items for a particular order.
+export const fetchSellerOrderDetails = (orderId) => async (dispatch) => {
+  try {
+    dispatch({ type: "SELLER_ORDER_DETAILS_LOADING" });
+
+    const { data } = await api.get(`/seller/orders/${orderId}`);
+
+    dispatch({
+      type: "FETCH_SELLER_ORDER_DETAILS",
+      payload: data,
+    });
+
+    return data;
+  } catch (error) {
+    const message =
+      error?.response?.data?.message ||
+      error?.response?.data?.error ||
+      error?.message ||
+      "Failed to fetch order details";
+
+    dispatch({
+      type: "SELLER_ORDER_DETAILS_ERROR",
+      payload: message,
+    });
+
+    return null;
+  }
+};
+
+// Update the fulfillment status of one seller-owned order item.
+export const updateSellerOrderItemStatus =
+  (orderItemId, status) =>
+  async (dispatch) => {
+    try {
+      dispatch({
+        type: "SELLER_ORDER_STATUS_UPDATING",
+        payload: orderItemId,
+      });
+
+      const { data } = await api.patch(
+        `/seller/orders/items/${orderItemId}/status`,
+        { status }
+      );
+
+      // Update the item in both the order list and order details.
+      dispatch({
+        type: "SELLER_ORDER_STATUS_UPDATED",
+        payload: data,
+      });
+
+      return { success: true, data };
+    } catch (error) {
+      const message =
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        "Failed to update fulfillment status";
+
+      dispatch({
+        type: "SELLER_ORDER_STATUS_UPDATE_ERROR",
+        payload: message,
+      });
+
+      return { success: false, message };
+    }
+  };
+
+  // Fetch dashboard statistics and widgets for the logged-in seller.
+export const fetchSellerDashboard = () => async (dispatch) => {
+  try {
+    dispatch({ type: "SELLER_DASHBOARD_LOADING" });
+
+    const { data } = await api.get("/seller/dashboard");
+
+    dispatch({
+      type: "FETCH_SELLER_DASHBOARD",
+      payload: data,
+    });
+
+    return data;
+  } catch (error) {
+    const message =
+      error?.response?.data?.message ||
+      error?.response?.data?.error ||
+      error?.message ||
+      "Failed to fetch seller dashboard";
+
+    dispatch({
+      type: "SELLER_DASHBOARD_ERROR",
+      payload: message,
+    });
+
+    return null;
+  }
+};
+
+
+
+// Fetch analytics data for the logged-in seller.
+// fromDate and toDate are passed as query parameters.
+export const fetchSellerAnalytics = (fromDate, toDate) => async (dispatch) => {
+  try {
+    dispatch({ type: "SELLER_ANALYTICS_LOADING" });
+
+    const { data } = await api.get("/seller/analytics", {
+      params: {
+        fromDate,
+        toDate,
+      },
+    });
+
+    dispatch({
+      type: "FETCH_SELLER_ANALYTICS",
+      payload: data,
+    });
+
+    return data;
+  } catch (error) {
+    const message =
+      error?.response?.data?.message ||
+      error?.response?.data?.error ||
+      error?.message ||
+      "Failed to fetch seller analytics";
+
+    dispatch({
+      type: "SELLER_ANALYTICS_ERROR",
+      payload: message,
+    });
+
+    return null;
+  }
+};
+

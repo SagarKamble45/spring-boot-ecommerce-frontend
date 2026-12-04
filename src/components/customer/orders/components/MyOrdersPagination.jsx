@@ -1,4 +1,3 @@
-
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 function MyOrdersPagination({
@@ -11,16 +10,11 @@ function MyOrdersPagination({
   }
 
   return (
-    <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 sm:flex-row">
-      <p className="text-sm text-slate-500">
+    <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-5 py-3.5 shadow-xs sm:flex-row">
+      <p className="text-xs text-slate-500">
         Page{" "}
-        <span className="font-semibold text-slate-900">
-          {currentPage + 1}
-        </span>{" "}
-        of{" "}
-        <span className="font-semibold text-slate-900">
-          {totalPages}
-        </span>
+        <span className="font-bold text-slate-900">{currentPage + 1}</span> of{" "}
+        <span className="font-bold text-slate-900">{totalPages}</span>
       </p>
 
       <div className="flex items-center gap-2">
@@ -28,9 +22,9 @@ function MyOrdersPagination({
           type="button"
           disabled={currentPage === 0}
           onClick={() => onPageChange(currentPage - 1)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <ChevronLeft size={16} />
+          <ChevronLeft size={15} />
           Previous
         </button>
 
@@ -38,10 +32,10 @@ function MyOrdersPagination({
           type="button"
           disabled={currentPage >= totalPages - 1}
           onClick={() => onPageChange(currentPage + 1)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Next
-          <ChevronRight size={16} />
+          <ChevronRight size={15} />
         </button>
       </div>
     </div>

@@ -10,6 +10,12 @@ const initialState = {
   adminProductsLoading: false,
   adminProductsError: null,
 
+  // Seller products
+  sellerProducts: [],
+  sellerPagination: {},
+  sellerProductsLoading: false,
+  sellerProductsError: null,
+
   // Product statistics
   productStats: {},
   productStatsLoading: false,
@@ -73,6 +79,38 @@ export const ProductReducer = (state = initialState, action) => {
       };
 
     // ----------------------------------
+    // Seller products
+    // ----------------------------------
+    case "SELLER_PRODUCTS_LOADING":
+      return {
+        ...state,
+        sellerProductsLoading: true,
+        sellerProductsError: null,
+      };
+
+    case "FETCH_SELLER_PRODUCTS":
+      return {
+        ...state,
+        sellerProducts: action.payload,
+        sellerProductsLoading: false,
+        sellerProductsError: null,
+        sellerPagination: {
+          pageNumber: action.pageNumber,
+          pageSize: action.pageSize,
+          totalElements: action.totalElements,
+          totalPages: action.totalPages,
+          lastPage: action.lastPage,
+        },
+      };
+
+    case "SELLER_PRODUCTS_ERROR":
+      return {
+        ...state,
+        sellerProductsLoading: false,
+        sellerProductsError: action.payload,
+      };
+
+    // ----------------------------------
     // Product statistics
     // ----------------------------------
     case "PRODUCT_STATS_LOADING":
@@ -133,17 +171,32 @@ export const ProductReducer = (state = initialState, action) => {
 
       return {
         ...state,
+
         adminProducts: state.adminProducts.filter(
           (product) => !matches(product)
         ),
+
+        sellerProducts: state.sellerProducts.filter(
+          (product) => !matches(product)
+        ),
+
         recentProducts: state.recentProducts.filter(
           (product) => !matches(product)
         ),
+
         adminPagination: {
           ...state.adminPagination,
           totalElements: Math.max(
             0,
             (state.adminPagination.totalElements ?? 1) - 1
+          ),
+        },
+
+        sellerPagination: {
+          ...state.sellerPagination,
+          totalElements: Math.max(
+            0,
+            (state.sellerPagination.totalElements ?? 1) - 1
           ),
         },
       };

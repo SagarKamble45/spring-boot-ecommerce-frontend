@@ -1,142 +1,115 @@
 
-import { Package, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { Package, ChevronRight, CalendarDays } from "lucide-react";
+import {
+  formatCurrency,
+  getImageUrl,
+  getStatusBadgeStyle,
+} from "../hook/useOrderDetailsModal";
 
-const formatCurrency = (amount) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(Number(amount) || 0);
+import { formatOrderDateTime } from "../../../../utils/orderDateTime";
 
-const formatDate = (date) => {
-  if (!date) return "Date unavailable";
+function MyOrderCard({ order, onClick }) {
+  const [imageFailed, setImageFailed] = useState(false);
 
-  const parsedDate = new Date(`${date}T00:00:00`);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "Date unavailable";
-  }
-
-  return parsedDate.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-};
-
-const getStatusStyle = (status = "") => {
-  const value = status.toLowerCase();
-
-  if (value.includes("deliver")) {
-    return "bg-success/10 text-success";
-  }
-
-  if (value.includes("cancel")) {
-    return "bg-danger/10 text-danger";
-  }
-
-  if (
-    value.includes("pending") ||
-    value.includes("process") ||
-    value.includes("accept") ||
-    value.includes("ship")
-  ) {
-    return "bg-warning/10 text-warning";
-  }
-
-  return "bg-muted text-text-light";
-};
-
-const getDisplayStatus = (status = "") => {
-  const value = status.toLowerCase();
-
-  if (value.includes("deliver")) return "Delivered";
-  if (value.includes("cancel")) return "Cancelled";
-
-  if (
-    value.includes("pending") ||
-    value.includes("process") ||
-    value.includes("accept") ||
-    value.includes("ship")
-  ) {
-    return "In progress";
-  }
-
-  return status || "Status unavailable";
-};
-
-function MyOrderCard({ order }) {
   const orderItems = order?.orderItems || [];
   const firstItem = orderItems[0];
   const remainingItems = Math.max(orderItems.length - 1, 0);
 
+  const status =
+    order?.customerOrderStatus || order?.orderStatus || "Pending";
+
+  const imageUrl = getImageUrl(firstItem?.product?.image);
+
   return (
-    <article className="group rounded-xl border border-border bg-surface px-4 py-4 shadow-card transition hover:border-primary/30 sm:px-5">
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`View details for order ${order?.orderId}`}
+      className="group w-full rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-600/25 sm:p-5"
+    >
+      {/* Top Row: Status Pill, Date & Order ID */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${getStatusBadgeStyle(
+              status
+            )}`}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-current" />
+            {status}
+          </span>
 
-      {/* Status and date */}
-      <div className="flex flex-wrap items-center gap-3">
-        <span
-          className={`rounded-full px-3 py-1 text-[11px] font-semibold ${getStatusStyle(
-            order?.orderStatus
-          )}`}
-        >
-          <span className="mr-1">●</span>
-          {getDisplayStatus(order?.orderStatus)}
-        </span>
+          <span className="h-3.5 w-px bg-slate-200" />
 
-        <span className="h-4 w-px bg-border" />
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+            <CalendarDays size={13} className="text-slate-400" />
+            {formatOrderDateTime(order?.orderDate)}
+          </span>
+        </div>
 
-        <span className="text-xs text-text-light">
-          {formatDate(order?.orderDate)}
+        <span className="font-mono text-xs font-semibold text-slate-500 group-hover:text-blue-600">
+          #{order?.orderId}
         </span>
       </div>
 
-      {/* Product and order details */}
-      <div className="mt-4 flex items-center gap-3 sm:gap-4">
-
-        {/* Product thumbnail */}
-        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-muted">
-          {firstItem?.product?.image ? (
+      {/* Middle Row: Product Preview, Summary & Total */}
+      <div className="mt-4 flex items-center gap-3.5 sm:gap-4">
+        {/* Product Thumbnail */}
+        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200/70 bg-slate-50 sm:h-18 sm:w-18">
+          {imageUrl && !imageFailed ? (
             <img
-              src={firstItem.product.image}
-              alt={firstItem.product.productName || "Product"}
-              className="h-full w-full object-cover"
+              src={imageUrl}
+              alt={firstItem?.product?.productName || "Product"}
+              onError={() => setImageFailed(true)}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <Package size={22} className="text-text-light" />
+            <div className="flex h-full w-full items-center justify-center text-slate-400">
+              <Package size={22} />
             </div>
           )}
 
           {remainingItems > 0 && (
-            <span className="absolute bottom-0 right-0 rounded-tl-md bg-text/80 px-1.5 py-0.5 text-[10px] font-medium text-white">
+            <span className="absolute bottom-1 right-1 rounded-md bg-slate-900/85 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
               +{remainingItems}
             </span>
           )}
         </div>
 
-        {/* Order information */}
+        {/* Item Info */}
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-primary sm:text-sm">
-            Order ID: #{order?.orderId}
-          </p>
-
-          <p className="mt-1 truncate text-xs text-text-light sm:text-sm">
+          <p className="truncate text-sm font-bold text-slate-900 transition-colors group-hover:text-blue-600 sm:text-base">
             {firstItem?.product?.productName || "Order items"}
-            {remainingItems > 0 && ` & ${remainingItems} more items`}
           </p>
 
-          <p className="mt-1 text-sm font-semibold text-text">
+          <p className="mt-0.5 text-xs text-slate-500">
+            {remainingItems > 0
+              ? `+ ${remainingItems} more ${
+                  remainingItems === 1 ? "item" : "items"
+                } in this order`
+              : `Qty: ${firstItem?.quantity || 1}`}
+          </p>
+
+          <p className="mt-2 text-sm font-extrabold text-slate-900">
             {formatCurrency(order?.totalAmount)}
           </p>
         </div>
 
-        <ChevronRight
-          size={21}
-          className="shrink-0 text-primary transition group-hover:translate-x-1"
-        />
+        {/* Right Action Cue */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="hidden text-xs font-semibold text-blue-600 opacity-0 transition-opacity group-hover:opacity-100 sm:inline">
+            View details
+          </span>
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-50 text-slate-400 transition-colors group-hover:bg-blue-50 group-hover:text-blue-600">
+            <ChevronRight
+              size={18}
+              className="transition-transform group-hover:translate-x-0.5"
+            />
+          </div>
+        </div>
       </div>
-    </article>
+    </button>
   );
 }
 

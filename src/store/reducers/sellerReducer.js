@@ -1,4 +1,6 @@
+
 const initialState = {
+  // Admin Sellers
   adminSellers: [],
   sellerPagination: {
     pageNumber: 0,
@@ -12,7 +14,7 @@ const initialState = {
   sellerMutationLoading: false,
   sellerError: null,
 
-  //Seller Stats
+  // Admin Seller Stats
   sellerStats: {
     totalSellers: 0,
     activeSellers: 0,
@@ -21,11 +23,26 @@ const initialState = {
   },
   sellerStatsLoading: false,
   sellerStatsError: null,
+
+  // Seller Dashboard
+  sellerDashboard: null,
+  sellerDashboardLoading: false,
+  sellerDashboardError: null,
+
+
+  // Seller Analytics
+  sellerAnalytics: null,
+  sellerAnalyticsLoading: false,
+  sellerAnalyticsError: null,
 };
 
 export const sellerReducer = (state = initialState, action) => {
   switch (action.type) {
-    //fetch seller
+
+    // ----------------------------------
+    // Admin - Sellers
+    // ----------------------------------
+
     case "SELLERS_LOADING":
       return {
         ...state,
@@ -55,7 +72,10 @@ export const sellerReducer = (state = initialState, action) => {
         sellerError: action.payload,
       };
 
-    //Seller mutations
+    // ----------------------------------
+    // Admin - Seller Mutations
+    // ----------------------------------
+
     case "SELLER_MUTATION_LOADING":
       return {
         ...state,
@@ -77,7 +97,10 @@ export const sellerReducer = (state = initialState, action) => {
         sellerError: action.payload,
       };
 
-    //Seller Stats
+    // ----------------------------------
+    // Admin - Seller Stats
+    // ----------------------------------
+
     case "SELLER_STATS_LOADING":
       return {
         ...state,
@@ -99,6 +122,61 @@ export const sellerReducer = (state = initialState, action) => {
         sellerStatsLoading: false,
         sellerStatsError: action.payload,
       };
+
+    // ----------------------------------
+    // Seller - Dashboard
+    // ----------------------------------
+
+    case "SELLER_DASHBOARD_LOADING":
+      return {
+        ...state,
+        sellerDashboardLoading: true,
+        sellerDashboardError: null,
+      };
+
+    case "FETCH_SELLER_DASHBOARD":
+      return {
+        ...state,
+        sellerDashboard: action.payload,
+        sellerDashboardLoading: false,
+        sellerDashboardError: null,
+      };
+
+    case "SELLER_DASHBOARD_ERROR":
+      return {
+        ...state,
+        sellerDashboardLoading: false,
+        sellerDashboardError: action.payload,
+      };
+
+
+
+    // ----------------------------------
+    // Seller - Analytics
+    // ----------------------------------
+
+    case "SELLER_ANALYTICS_LOADING":
+      return {
+        ...state,
+        sellerAnalyticsLoading: true,
+        sellerAnalyticsError: null,
+      };
+
+    case "FETCH_SELLER_ANALYTICS":
+      return {
+        ...state,
+        sellerAnalytics: action.payload,
+        sellerAnalyticsLoading: false,
+        sellerAnalyticsError: null,
+      };
+
+    case "SELLER_ANALYTICS_ERROR":
+      return {
+        ...state,
+        sellerAnalyticsLoading: false,
+        sellerAnalyticsError: action.payload,
+      };
+
 
     default:
       return state;

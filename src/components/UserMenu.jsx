@@ -7,6 +7,7 @@ import {
   FaMapMarkerAlt,
   FaSignOutAlt,
   FaUserShield,
+  FaStore,
 } from "react-icons/fa";
 import { useDispatch } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
@@ -18,7 +19,10 @@ function UserMenu({ user, onLogout }) {
   const menuRef = useRef(null);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+
+  // Identify the user's role
   const isAdmin = user && user?.roles?.includes("ROLE_ADMIN");
+  const isSeller = !isAdmin && user?.roles?.includes("ROLE_SELLER");
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -137,6 +141,12 @@ function UserMenu({ user, onLogout }) {
                       Admin
                     </span>
                   )}
+                  
+                  {isSeller && (
+                    <span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                      Seller
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-slate-500">Welcome back 👋</p>
               </div>
@@ -193,6 +203,20 @@ function UserMenu({ user, onLogout }) {
                   <span>Admin Dashboard</span>
                 </Link>
               </>
+            )}
+
+            {/* Seller Dashboard */}
+            {isSeller && (
+              <div className="border-t border-slate-100 my-1">
+                <Link
+                  to="/seller"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition text-slate-700 font-medium"
+                >
+                  <FaStore className="text-emerald-600" />
+                  <span>Seller Dashboard</span>
+                </Link>
+              </div>
             )}
 
             <div className="border-t border-slate-100 my-1" />
