@@ -1,7 +1,7 @@
 
 import { Package } from "lucide-react";
-import formatTimeAgo from "./utils/formatTimeAgo";
 import FeatureError from "../shared/FeatureError";
+import { formatOrderDateTime } from "../../../utils/orderDateTime";
 
 const STATUS_STYLES = {
   Delivered: "bg-emerald-50 text-emerald-700",
@@ -113,8 +113,8 @@ export default function RecentOrdersWidget({
                       {order.orderStatus}
                     </span>
 
-                    <span className="text-[11px] text-slate-400">
-                      {formatTimeAgo(order.orderDate)}
+                    <span className="whitespace-nowrap text-[11px] text-slate-400">
+                      {formatOrderDateTime(order.orderDate)}
                     </span>
                   </div>
                 </li>

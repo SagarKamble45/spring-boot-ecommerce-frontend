@@ -12,6 +12,11 @@ const initialState = {
   myOrders: [],
   myOrdersPagination: {},
 
+  // Seller - My Orders
+  sellerOrders: [],
+  sellerOrdersPagination: {},
+  sellerOrderDetails: [],
+
   // Admin orders loading/error
   ordersLoading: false,
   ordersError: null,
@@ -19,6 +24,18 @@ const initialState = {
   // Customer orders loading/error
   myOrdersLoading: false,
   myOrdersError: null,
+
+  // Seller orders loading/error
+  sellerOrdersLoading: false,
+  sellerOrdersError: null,
+
+  // Seller order details loading/error
+  sellerOrderDetailsLoading: false,
+  sellerOrderDetailsError: null,
+
+  // Seller status update
+  sellerOrderStatusUpdating: null,
+  sellerOrderStatusUpdateError: null,
 
   // Order statistics
   orderStatsLoading: false,
@@ -102,6 +119,106 @@ export const orderReducer = (state = initialState, action) => {
       };
 
     // ----------------------------------
+    // Seller - My Orders
+    // ----------------------------------
+    case "SELLER_ORDERS_LOADING":
+      return {
+        ...state,
+        sellerOrdersLoading: true,
+        sellerOrdersError: null,
+      };
+
+    case "FETCH_SELLER_ORDERS":
+      return {
+        ...state,
+        sellerOrders: action.payload,
+        sellerOrdersLoading: false,
+        sellerOrdersError: null,
+        sellerOrdersPagination: {
+          pageNumber: action.pageNumber ?? 0,
+          pageSize: action.pageSize ?? 10,
+          totalElements: action.totalElements ?? 0,
+          totalPages: action.totalPages ?? 0,
+          lastPage: action.lastPage ?? true,
+        },
+      };
+
+    case "SELLER_ORDERS_ERROR":
+      return {
+        ...state,
+        sellerOrdersLoading: false,
+        sellerOrdersError: action.payload,
+      };
+
+    // ----------------------------------
+    // Seller - Order Details
+    // ----------------------------------
+    case "SELLER_ORDER_DETAILS_LOADING":
+      return {
+        ...state,
+        sellerOrderDetails: [],
+        sellerOrderDetailsLoading: true,
+        sellerOrderDetailsError: null,
+      };
+
+    case "FETCH_SELLER_ORDER_DETAILS":
+      return {
+        ...state,
+        sellerOrderDetails: action.payload,
+        sellerOrderDetailsLoading: false,
+        sellerOrderDetailsError: null,
+      };
+
+    case "SELLER_ORDER_DETAILS_ERROR":
+      return {
+        ...state,
+        sellerOrderDetailsLoading: false,
+        sellerOrderDetailsError: action.payload,
+      };
+
+    // ----------------------------------
+    // Seller - Fulfillment Status Update
+    // ----------------------------------
+    case "SELLER_ORDER_STATUS_UPDATING":
+      return {
+        ...state,
+        sellerOrderStatusUpdating: action.payload,
+        sellerOrderStatusUpdateError: null,
+      };
+
+    case "SELLER_ORDER_STATUS_UPDATED": {
+      const updatedItem = action.payload;
+
+      return {
+        ...state,
+
+        // Update the matching item in the order list.
+        sellerOrders: state.sellerOrders.map((item) =>
+          item.orderItemId === updatedItem.orderItemId
+            ? updatedItem
+            : item
+        ),
+
+        // Update the matching item in the currently opened order.
+        sellerOrderDetails: state.sellerOrderDetails.map((item) =>
+          item.orderItemId === updatedItem.orderItemId
+            ? updatedItem
+            : item
+        ),
+
+        sellerOrderStatusUpdating: null,
+        sellerOrderStatusUpdateError: null,
+      };
+    }
+
+    case "SELLER_ORDER_STATUS_UPDATE_ERROR":
+      return {
+        ...state,
+        sellerOrderStatusUpdating: null,
+        sellerOrderStatusUpdateError: action.payload,
+      };
+
+    // ----------------------------------
     // Order Statistics
     // ----------------------------------
     case "ORDER_STATS_LOADING":
@@ -155,3 +272,5 @@ export const orderReducer = (state = initialState, action) => {
       return state;
   }
 };
+
+export default orderReducer;

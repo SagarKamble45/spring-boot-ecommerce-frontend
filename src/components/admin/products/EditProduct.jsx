@@ -33,9 +33,11 @@ export default function EditProduct({
   product,
   onClose,
   onProductUpdated = () => {},
+  updateProductAction = updateProduct,
 }) {
   const dispatch = useDispatch();
-  const categories = useSelector((state) => state.products.categoryOptions);
+
+  const categories = useSelector((state) => state.category.categoryOptions);
 
   const [loader, setLoader] = useState(false);
   const [imageFile, setImageFile] = useState(null);
@@ -105,6 +107,17 @@ export default function EditProduct({
   };
 
   const onSubmit = async (values) => {
+    const selectedCategory = (categories ?? []).find(
+      (category) => String(category.categoryId) === String(values.categoryId),
+    );
+
+    if (!selectedCategory) {
+      toast.error("Please select a valid category");
+      return;
+    }
+
+    const productId = product.productId ?? product.id;
+
     const payload = {
       productName: values.productName.trim(),
       description: values.description.trim(),
@@ -112,13 +125,13 @@ export default function EditProduct({
       discount: values.discount,
       quantity: values.quantity,
       specialPrice,
+      categoryName: selectedCategory.categoryName,
     };
 
     const result = await dispatch(
-      updateProduct(
+      updateProductAction(
         {
-          productId: product.id,
-          categoryId: values.categoryId,
+          productId,
           product: payload,
           imageFile,
         },

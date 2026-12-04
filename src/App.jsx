@@ -1,3 +1,4 @@
+
 import "./App.css";
 import React from "react";
 
@@ -42,6 +43,13 @@ import Profile from "./components/customer/Profile";
 import MyOrders from "./components/customer/orders/MyOrders";
 import MyAddress from "./components/customer/address/MyAddress";
 
+// Seller
+import SellerLayout from "./components/seller/SellerLayout";
+import SellerDashboard from "./components/seller/dashboard/SellerDashboard";
+import SellerProducts from "./components/seller/products/SellerProducts";
+import SellerOrders from "./components/seller/orders/SellerOrders";
+import SellerAnalytics from "./components/seller/analytics/SellerAnalytics";
+
 function App() {
   return (
     <React.Fragment>
@@ -71,7 +79,6 @@ function App() {
             <Route path="/order-success" element={<PaymentConfirmation />} />
             <Route path="/my-orders" element={<MyOrders />} />
             <Route path="/addresses" element={<MyAddress />} />
-
           </Route>
 
           {/* Admin routes */}
@@ -83,6 +90,17 @@ function App() {
               <Route path="categories" element={<Categories />} />
               <Route path="sellers" element={<Sellers />} />
               <Route path="customers" element={<Customers />} />
+            </Route>
+          </Route>
+
+          {/* Seller routes */}
+          <Route element={<PrivateRoute sellerOnly />}>
+            <Route path="/seller" element={<SellerLayout />}>
+              <Route index element={<SellerDashboard />} />
+              <Route path="products" element={<SellerProducts />} />
+              <Route path="orders" element={<SellerOrders />} />
+              <Route path="analytics" element={<SellerAnalytics />} />
+
             </Route>
           </Route>
 

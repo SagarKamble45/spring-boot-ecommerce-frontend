@@ -14,7 +14,7 @@ import Spinner from "../../Spinner";
 import ProductFormField, { inputClass } from "./ProductFormField";
 import ImageUploadField from "./ImageUploadField";
 import { formatAmount } from "../orders/utils/orderFormat";
-import { addNewProduct, fetchCategoryOptions } from "../../../store/action";
+import { addNewProduct, fetchCategoryOptions, } from "../../../store/action";
 
 const DEFAULT_VALUES = {
   productName: "",
@@ -38,9 +38,12 @@ export default function AddProductModal({
   open,
   onClose,
   onProductAdded = () => {},
+  createProductAction = addNewProduct,
 }) {
   const dispatch = useDispatch();
-  const categories = useSelector((state) => state.products.categoryOptions);
+ const categories = useSelector(
+  (state) => state.category.categoryOptions,
+);
 
   const [loader, setLoader] = useState(false);
   const [imageFile, setImageFile] = useState(null);
@@ -86,13 +89,17 @@ export default function AddProductModal({
       specialPrice,
     };
 
-    const result = await dispatch(
-      addNewProduct(
-        { categoryId: values.categoryId, product, imageFile },
-        toast,
-        setLoader,
-      ),
-    );
+   const result = await dispatch(
+  createProductAction(
+    {
+      categoryId: values.categoryId,
+      product,
+      imageFile,
+    },
+    toast,
+    setLoader,
+  ),
+);
 
     if (result?.ok) {
       reset(DEFAULT_VALUES);

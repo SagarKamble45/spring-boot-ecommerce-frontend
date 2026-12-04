@@ -1,15 +1,16 @@
+
 import { Package } from "lucide-react";
 
 import { DetailList } from "../../shared/DetailsDrawer";
 
-import { formatAmount } from "./utils/orderFormat";
+import { formatAmount, formatDate } from "./utils/orderFormat";
 
 import { StatusBadge } from "./StatusBadge";
 import PaymentLabel from "./PaymentLabel";
 import UpdateOrderStatusForm from "./UpdateOrderStatusForm";
 
 /* ------------------------------------------------------------------ */
-/*  Order details (content shown inside the shared DetailsDrawer)     */
+/* Order details (content shown inside the shared DetailsDrawer)      */
 /* ------------------------------------------------------------------ */
 function OrderDrawer({
   order,
@@ -32,8 +33,13 @@ function OrderDrawer({
         <StatusBadge status={order.status} />
       </div>
 
+      {/* Order information */}
       <DetailList
         items={[
+          [
+            "Order Date & Time",
+            formatDate(order.orderDate),
+          ],
           [
             "Customer",
             <span key="customer-name" className="capitalize">
@@ -56,6 +62,7 @@ function OrderDrawer({
         onSuccess={onStatusUpdated}
       />
 
+      {/* Ordered products */}
       {items.length > 0 && (
         <section>
           <h3 className="mb-2 text-sm font-semibold text-slate-900">

@@ -47,7 +47,7 @@ function AdminLayout() {
         aria-hidden={!desktopOpen}
       >
         {/* Sidebar itself should own the scrolling (h-full overflow-y-auto) */}
-        <Sidebar closeMobileMenu={() => {}} />
+        <Sidebar type="admin" closeMobileMenu={() => {}} />
       </aside>
 
       {/* ---------- Mobile / tablet drawer (with blur backdrop) ---------- */}
@@ -80,7 +80,7 @@ function AdminLayout() {
             </TransitionChild>
 
             <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-white shadow-2xl">
-              <Sidebar closeMobileMenu={() => setMobileOpen(false)} />
+              <Sidebar type="admin" closeMobileMenu={() => setMobileOpen(false)} />
             </div>
           </DialogPanel>
         </div>
