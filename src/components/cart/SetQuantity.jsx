@@ -1,46 +1,49 @@
-import React, { useState } from "react";
-import { MdAdd, MdRemove } from "react-icons/md";
+import React from "react";
+import { FiMinus, FiPlus } from "react-icons/fi";
 
-function SetQuantity({quantity, cardCounter, handleQtyIncrease, handleQtyDecrease,}) {
-//   const [quantity, setQuantity] = useState(1);
-
-//   const increaseQty = () => {
-//     setQuantity((prev) => prev + 1);
-//   };
-
-//   const decreaseQty = () => {
-//     if (quantity > 1) {
-//       setQuantity((prev) => prev - 1);
-//     }
-//   };
-
- console.log(quantity);
+function SetQuantity({
+  quantity,
+  cardCounter,
+  handleQtyIncrease,
+  handleQtyDecrease,
+}) {
+  const isMinQty = Number(quantity) <= 1;
 
   return (
-    <div className="flex items-center justify-center gap-2">
-      {cardCounter ? null : <div className="font-semibold">QUANTITY</div>}
-      <button
-        disabled={quantity<=1}
-        onClick={handleQtyDecrease}
-        className="border rounded-lg p-1 hover:bg-gray-100 cursor-pointer"
-      >
-        <MdRemove size={18} />
-      </button>
+    <div className="inline-flex items-center gap-3">
+      {!cardCounter && (
+        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          Quantity
+        </span>
+      )}
 
-      <input
-        type="text"
-        value={quantity}
-        readOnly
-        className="w-14 text-center border rounded-lg py-2"
-      />
+      <div className="inline-flex h-10 items-center rounded-full border border-slate-200/90 bg-[#F4F7FF]/80 p-1">
+        <button
+          type="button"
+          disabled={isMinQty}
+          onClick={handleQtyDecrease}
+          aria-label="Decrease quantity"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition hover:bg-white hover:text-blue-600 hover:shadow-2xs disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-600 disabled:hover:shadow-none cursor-pointer disabled:cursor-not-allowed"
+        >
+          <FiMinus size={14} />
+        </button>
 
-      <button
-    //   disabled="true"
-        onClick={handleQtyIncrease}
-        className="border rounded-lg p-1 hover:bg-gray-100 cursor-pointer"
-      >
-        <MdAdd size={18} />
-      </button>
+        <span
+          aria-live="polite"
+          className="min-w-9 px-1.5 text-center text-sm font-bold tabular-nums text-slate-900 select-none"
+        >
+          {quantity}
+        </span>
+
+        <button
+          type="button"
+          onClick={handleQtyIncrease}
+          aria-label="Increase quantity"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition hover:bg-white hover:text-blue-600 hover:shadow-2xs active:scale-95 cursor-pointer"
+        >
+          <FiPlus size={14} />
+        </button>
+      </div>
     </div>
   );
 }

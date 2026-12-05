@@ -1,6 +1,6 @@
 
 const initialState = {
-  orderConfirmation: [],
+  orderConfirmation: null,
 
   // Admin orders
   adminOrders: [],

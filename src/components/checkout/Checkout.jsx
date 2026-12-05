@@ -1,164 +1,252 @@
 import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { MdArrowBack, MdArrowForward } from "react-icons/md";
+import {
+  FiAlertCircle,
+  FiArrowLeft,
+  FiArrowRight,
+  FiCheck,
+  FiLock,
+  FiShoppingBag,
+} from "react-icons/fi";
+import { Link } from "react-router-dom";
 
 import EmptyCart from "../cart/EmptyCart";
 import OrderSummary from "./OrderSummary";
 import Address from "./Address";
 import Payment from "./Payment";
 import PlaceOrder from "./PlaceOrder";
-import Step from "@mui/material/Step";
-import StepLabel from "@mui/material/StepLabel";
-import Stepper from "@mui/material/Stepper";
+
 import { selectUserCheckoutAddress } from "../../store/action";
 
-// 0-indexed to match MUI's `activeStep` convention directly
 const STEP_ADDRESS = 0;
 const STEP_PAYMENT = 1;
 const STEP_CONFIRM = 2;
 
+const STEPS = [
+  { id: STEP_ADDRESS, label: "Address" },
+  { id: STEP_PAYMENT, label: "Payment" },
+  { id: STEP_CONFIRM, label: "Confirm" },
+];
+
 function Checkout() {
   const dispatch = useDispatch();
-  // Cart comes straight from the Redux store, same as Cart.jsx
-  const { cart } = useSelector((state) => state.carts);
 
-  // Payment.jsx owns this slice end-to-end (payment method + card details),
-  // Checkout just reads it so it can hand a snapshot to PlaceOrder.
-  
+  const {
+    cart = [],
+    totalPrice = 0,
+    deliveryCharge = 0,
+    finalAmount = 0,
+  } = useSelector((state) => state.carts);
 
-  // --- Wizard step ---
-  const [step, setStep] = useState(0);
+  const { paymentMethod } = useSelector((state) => state.payment);
 
-  const STEPS = ["Address", "Payment", "Confirm"];
-
-  // --- Shipping address ---
-  // Address.jsx owns the "add new address" form and the list of saved
-  // addresses; all Checkout needs is *which one* is currently selected.
+  const [step, setStep] = useState(STEP_ADDRESS);
   const [selectedAddress, setSelectedAddress] = useState(null);
+  const [addressError, setAddressError] = useState("");
+  const [paymentError, setPaymentError] = useState("");
 
-  const handleSelectAddress = (selectedAddress) => {
-    setSelectedAddress(selectedAddress);
-    dispatch(selectUserCheckoutAddress(selectedAddress));
+  const handleSelectAddress = (address) => {
+    setSelectedAddress(address);
+    setAddressError("");
+    dispatch(selectUserCheckoutAddress(address));
   };
 
-
-  
-  if (!cart || cart.length === 0) {
+  if (!cart.length) {
     return <EmptyCart />;
   }
 
-  // --- Total: still needed for handlePlaceOrder + PlaceOrder step; OrderSummary computes its own via FinalPrice ---
-  const subtotal = cart.reduce(
-    (acc, cur) => acc + Number(cur?.specialPrice) * Number(cur?.quantity),
-    0,
-  );
-  const gst = (subtotal * 18) / 100;
-  const total = subtotal + gst;
+  const subtotal = Number(totalPrice);
+  const shippingCharge = Number(deliveryCharge);
+  const total = Number(finalAmount);
 
-  // // --- Step validation: keep it light, just require the basics before moving on ---
-  const isAddressValid = Boolean(selectedAddress);
+  const isAddressValid = Boolean(selectedAddress?.addressId);
+  const isPaymentValid = ["stripe", "razorpay"].includes(paymentMethod);
 
-  // // Only "card" (Stripe) is active right now, so that's all we validate.
-  // // When UPI / COD go live, add their checks back in here.
-  const isPaymentValid = true;
+  const goNext = () => {
+    if (step === STEP_ADDRESS) {
+      if (!isAddressValid) {
+        setAddressError("Please select a delivery address before continuing.");
+        return;
+      }
+      setAddressError("");
+    }
 
-  const goNext = () => setStep((s) => Math.min(s + 1, STEP_CONFIRM));
-  const goBack = () => setStep((s) => Math.max(s - 1, STEP_ADDRESS));
+    if (step === STEP_PAYMENT) {
+      if (!isPaymentValid) {
+        setPaymentError("Please select a payment method to continue.");
+        return;
+      }
+      setPaymentError("");
+    }
 
-  const handlePlaceOrder = () => {
-    // TODO: wire this up to your order-creation API / redux action
-    console.log("Placing order", {
-      shipping: selectedAddress,
-      cart,
-      total,
-    });
+    setStep((current) => Math.min(current + 1, STEP_CONFIRM));
+  };
+
+  const goBack = () => {
+    setAddressError("");
+    setPaymentError("");
+    setStep((current) => Math.max(current - 1, STEP_ADDRESS));
   };
 
   return (
+    <main className="min-h-screen bg-white pb-20">
+      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+        {/* Soft Ice-Blue Header & Custom Stepper */}
+        <section className="mb-8 rounded-3xl border border-blue-100/80 bg-gradient-to-br from-[#F2F6FF] via-[#F7FAFF] to-[#EEF4FF] px-6 py-8 sm:px-10">
+          <div className="flex flex-col items-center text-center">
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-blue-100/80 px-3.5 py-1 text-xs font-semibold text-blue-600">
+              <FiLock size={13} />
+              <span>Secure Checkout</span>
+            </div>
 
-    
-    <div className="max-w-7xl mx-auto px-4 lg:px-8 py-10">
-      <div className="text-center mb-8">
-        <h1 className="text-4xl font-bold text-slate-900">Checkout</h1>
-        <p className="text-gray-500 mt-2">
-          Fill in your details to complete the order securely
-        </p>
-      </div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+              Complete your order
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-500">
+              Confirm your delivery address, choose a payment method, and review your items
+            </p>
 
-      <Stepper
-        activeStep={step}
-        sx={{ maxWidth: 480, mx: "auto", mb: 5 }}
-        alternativeLabel
-      >
-        {STEPS.map((label, index) => (
-          <Step key={index}>
-            <StepLabel>{label}</StepLabel>
-          </Step>
-        ))}
-      </Stepper>
-      {console.log("current step:", step)}
+            {/* Custom Theme-Matched Stepper */}
+            <nav
+              aria-label="Checkout progress"
+              className="mt-7 flex w-full max-w-md items-center justify-between"
+            >
+              {STEPS.map((item, index) => {
+                const isCompleted = step > item.id;
+                const isActive = step === item.id;
 
-      <div className="grid lg:grid-cols-3 gap-8">
-        {/* Left: Order Summary — stays visible across every step */}
-        <div>
-          <OrderSummary cart={cart} />
-        </div>
+                return (
+                  <React.Fragment key={item.id}>
+                    <div className="flex flex-col items-center gap-2">
+                      <div
+                        className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold transition-all ${
+                          isCompleted
+                            ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20"
+                            : isActive
+                            ? "border-2 border-blue-600 bg-white text-blue-600 shadow-sm"
+                            : "border border-slate-200 bg-white text-slate-400"
+                        }`}
+                      >
+                        {isCompleted ? <FiCheck size={17} /> : item.id + 1}
+                      </div>
+                      <span
+                        className={`text-xs font-semibold ${
+                          isActive || isCompleted
+                            ? "text-slate-900"
+                            : "text-slate-400"
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </div>
 
-        {/* Right: current step */}
-        <div className="lg:col-span-2 space-y-6">
-          {step === STEP_ADDRESS && (
-            <Address
-              selectedAddress={selectedAddress}
-              handleSelectAddress={handleSelectAddress}
-            />
-          )}
-
-          {/* Payment.jsx reads/writes payment method + card details from Redux itself, so no props needed here */}
-          {step === STEP_PAYMENT && <Payment />}
-
-          {step === STEP_CONFIRM && (
-            <PlaceOrder
-              shipping={selectedAddress}
-              cart={cart}
-              total={total}
-              onPlaceOrder={handlePlaceOrder}
-              onEditAddress={() => setStep(STEP_ADDRESS)}
-              onEditPayment={() => setStep(STEP_PAYMENT)}
-            />
-          )}
-
-          {/* Wizard navigation */}
-          <div className="flex items-center justify-between pt-2">
-            {step > STEP_ADDRESS ? (
-              <button
-                onClick={goBack}
-                className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium cursor-pointer"
-              >
-                <MdArrowBack />
-                Back
-              </button>
-            ) : (
-              <span />
-            )}
-
-            {step < STEP_CONFIRM && (
-              <button
-                onClick={goNext}
-                disabled={
-                  (step === STEP_ADDRESS && !isAddressValid) ||
-                  (step === STEP_PAYMENT && !isPaymentValid)
-                }
-                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-xl px-6 py-2.5 font-semibold transition cursor-pointer"
-              >
-                Continue
-                <MdArrowForward />
-              </button>
-            )}
-            
+                    {index < STEPS.length - 1 && (
+                      <div
+                        className={`mb-6 h-0.5 flex-1 mx-3 rounded-full transition-colors ${
+                          step > item.id ? "bg-blue-600" : "bg-slate-200"
+                        }`}
+                      />
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </nav>
           </div>
+        </section>
+
+        {/* Main 2-Column Layout: Left = Active Step Card, Right = Sticky Order Summary */}
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+          {/* Left Column: Step Content & Navigation */}
+          <div className="space-y-6 lg:col-span-2">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs sm:p-7">
+              {step === STEP_ADDRESS && (
+                <Address
+                  selectedAddress={selectedAddress}
+                  handleSelectAddress={handleSelectAddress}
+                  validationError={addressError}
+                />
+              )}
+
+              {step === STEP_PAYMENT && (
+                <div className="space-y-4">
+                  <Payment />
+
+                  {paymentError && (
+                    <div
+                      role="alert"
+                      className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/80 px-4 py-3 text-sm font-medium text-rose-600"
+                    >
+                      <FiAlertCircle size={17} className="shrink-0" />
+                      <span>{paymentError}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {step === STEP_CONFIRM && (
+                <PlaceOrder
+                  shipping={selectedAddress}
+                  cart={cart}
+                  total={total}
+                  onEditAddress={() => setStep(STEP_ADDRESS)}
+                  onEditPayment={() => setStep(STEP_PAYMENT)}
+                />
+              )}
+            </div>
+
+            {/* Bottom Step Navigation Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200/80 bg-[#F4F7FF]/60 px-5 py-4">
+              {/* Left Action: "Back to Cart" at Stage 1, "Back" at Stages 2 & 3 */}
+              {step === STEP_ADDRESS ? (
+                <Link
+                  to="/cart"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 shadow-2xs transition hover:border-blue-200 hover:bg-[#F4F7FF] hover:text-blue-600"
+                >
+                  <FiArrowLeft size={16} />
+                  <FiShoppingBag size={15} className="text-blue-600" />
+                  <span>Back to Cart</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={goBack}
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 shadow-2xs transition hover:border-blue-200 hover:bg-[#F4F7FF] hover:text-blue-600 cursor-pointer"
+                >
+                  <FiArrowLeft size={16} />
+                  <span>Previous Step</span>
+                </button>
+              )}
+
+              {/* Right Action: Continue Pill */}
+              {step < STEP_CONFIRM && (
+                <button
+                  type="button"
+                  onClick={goNext}
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-blue-600 px-7 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700 active:scale-[0.98] cursor-pointer"
+                >
+                  <span>
+                    {step === STEP_ADDRESS
+                      ? "Continue to Payment"
+                      : "Review Order"}
+                  </span>
+                  <FiArrowRight size={16} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Sticky Order Summary */}
+          <aside className="lg:sticky lg:top-6">
+            <OrderSummary
+              cart={cart}
+              subtotal={subtotal}
+              deliveryCharge={shippingCharge}
+              finalAmount={total}
+            />
+          </aside>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 

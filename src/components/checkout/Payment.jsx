@@ -21,41 +21,6 @@ const PAYMENT_OPTIONS = [
     icon: MdPayments,
     pending: false,
   },
-  {
-    id: "cashfree",
-    name: "Cashfree",
-    subtitle: "Coming soon",
-    icon: MdPayments,
-    pending: true,
-  },
-  {
-    id: "payu",
-    name: "PayU",
-    subtitle: "Coming soon",
-    icon: MdPayments,
-    pending: true,
-  },
-  {
-    id: "instamojo",
-    name: "Instamojo",
-    subtitle: "Coming soon",
-    icon: MdPayments,
-    pending: true,
-  },
-  {
-    id: "phonepe",
-    name: "PhonePe",
-    subtitle: "Coming soon",
-    icon: MdPayments,
-    pending: true,
-  },
-  {
-    id: "cod",
-    name: "Cash on Delivery",
-    subtitle: "Coming soon",
-    icon: MdLocalShipping,
-    pending: true,
-  },
 ];
 
 function Payment() {
