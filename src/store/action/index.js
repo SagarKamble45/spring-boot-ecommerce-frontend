@@ -44,16 +44,26 @@ export const fetchCategories =
               pageSize: String(pageSize),
             }).toString();
 
-      console.log(queryString);
+      const { data } = await api.get(`/public/categories?${queryString}`);
 
-      const response = await api.get(`/public/categories?${queryString}`);
+       // Storefront dropdown options.
+      dispatch({
+        type: "FETCH_CATEGORIES",
+        payload: data.content || [],
+        pageNumber: data.pageNumber,
+        pageSize: data.pageSize,
+        totalElements: data.totalElements,
+        totalPages: data.totalPages,
+        lastPage: data.lastPage,
+      });
 
+      // admin category list in sync
       dispatch({
         type: "FETCH_ADMIN_CATEGORIES",
         payload: response.data,
       });
 
-      return response.data;
+      return data;
     } catch (error) {
       const message =
         error?.response?.data?.message ||
@@ -250,84 +260,124 @@ const getCategoryError = (error) =>
   error?.message ||
   "Something went wrong with categories";
 
+
 export const addToCart =
   (data, qty = 1, toast) =>
-  (dispatch, getState) => {
-    // Find the product
-    // console.log(getState());
+  async (dispatch, getState) => {
+    try {
+      const existingProduct = getState().carts.cart.find(
+        (item) => item.productId === data.productId
+      );
 
-    const { products } = getState().products;
+      if (existingProduct) {
+        // Increase quantity if the product is already in the cart.
+        for (let i = 0; i < qty; i++) {
+          await api.put(
+            `/cart/products/${data.productId}/quantity/increase`
+          );
+        }
+      } else {
+        // Add a new product to the backend cart.
+        await api.post(
+          `/carts/products/${data.productId}/quantity/${qty}`
+        );
+      }
 
-    const getProduct = products.find(
-      (item) => item.productId === data.productId,
-    );
+      // Fetch the updated cart and backend pricing.
+      await dispatch(getUserCart());
 
-    // Check for stocks
-    const isQuantityExist = getProduct.quantity >= qty;
-    // console.log(product.quantity);
-    // If in Stock --> add
-    if (isQuantityExist) {
-      dispatch({
-        type: "ADD_CART",
-        payload: {
-          ...data,
-          quantity: qty, // Cart quantity
-          stock: data.quantity - 1, // Stock Quantity
-        },
-      });
-      // console.log("Adding to cart:", data);
       toast.success(`${data.productName} added to the cart`);
-      localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
-    } else {
-      // error
-      toast.error(`${data.productName} out of stock`);
+
+    } catch (error) {
+      console.error("Add to cart error:", error);
+
+      toast.error(
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        "Unable to add product to cart"
+      );
     }
-    // If not ---> error
   };
+
+
 
 export const increaseCartQuantity =
   (data, toast, currentQuantity, setCurrentQuantity) =>
-  (dispatch, getState) => {
-    const stockExist = data.quantity < data.stock - 1;
-    console.log(stockExist);
+  async (dispatch) => {
+    try {
+      // Ask the backend to increase the product quantity.
+      await api.put(
+        `/cart/products/${data.productId}/quantity/increase`
+      );
 
-    // const isQuantityExist = getProduct.quantity >= currentQuantity+1;
+      // Refresh the cart with the latest backend pricing.
+      await dispatch(getUserCart());
 
-    if (stockExist) {
-      const newQuantity = currentQuantity + 1;
-      // const newStock = ;
-      // console.log("remaining stock",newStock);
+      setCurrentQuantity(currentQuantity + 1);
 
-      setCurrentQuantity(newQuantity);
+    } catch (error) {
+      console.error("Increase quantity error:", error);
 
-      dispatch({
-        type: "ADD_CART",
-        payload: { ...data, quantity: newQuantity, stock: data.stock - 1 },
-      });
-      localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
-    } else {
-      toast.error("Quantity Reached to Limit");
+      toast.error(
+        error?.response?.data?.message ||
+        "Unable to increase product quantity"
+      );
     }
   };
 
+
 export const decreaseCartQuantity =
-  (data, newQuantity) => (dispatch, getState) => {
-    dispatch({
-      type: "ADD_CART",
-      payload: { ...data, quantity: newQuantity, stock: data.stock + 1 },
-    });
-    // console.log("Decrease Quantity", newQuantity);
-    localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
+  (data, newQuantity) => async (dispatch) => {
+    try {
+      // Ask the backend to decrease the product quantity by one.
+      await api.put(
+        `/cart/products/${data.productId}/quantity/delete`
+      );
+
+      // Refresh products and pricing from the backend.
+      await dispatch(getUserCart());
+
+    } catch (error) {
+      console.error("Decrease quantity error:", error);
+
+      toast.error(
+        error?.response?.data?.message ||
+        "Unable to decrease product quantity"
+      );
+    }
   };
 
-export const removeFromCart = (data, toast) => (dispatch, getState) => {
-  dispatch({
-    type: "REMOVE_CART",
-    payload: data,
-  });
-  toast.success(`${data.productName} removed from cart`);
-  localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
-};
+
+export const removeFromCart =
+  (data, toast) => async (dispatch, getState) => {
+    try {
+      const cartId = getState().carts.cartId;
+
+      if (!cartId) {
+        toast.error("Cart not found");
+        return;
+      }
+
+      // Remove the product from the backend cart.
+      await api.delete(
+        `/carts/${cartId}/product/${data.productId}`
+      );
+
+      // Refresh the cart and order summary.
+      await dispatch(getUserCart());
+
+      toast.success(`${data.productName} removed from cart`);
+
+    } catch (error) {
+      console.error("Remove cart item error:", error);
+
+      toast.error(
+        error?.response?.data?.message ||
+        "Unable to remove product from cart"
+      );
+    }
+  };
+
 
 export const authenticateSignInUser =
   (sendData, toast, reset, navigate, setLoader) => async (dispatch) => {
@@ -452,14 +502,15 @@ export const addPaymentMethod = (method) => {
   };
 };
 
-export const createUserCart = (sendCartItems) => async (dispatch, getState) => {
+export const createUserCart = (sendCartItems) => async (dispatch) => {
   try {
     dispatch({ type: "IS_FETCHING" });
-    // console.log(data)
+
     await api.post("/cart/create", sendCartItems);
     await dispatch(getUserCart());
   } catch (error) {
     console.log(error);
+
     dispatch({
       type: "IS_ERROR",
       payload:
@@ -471,144 +522,178 @@ export const createUserCart = (sendCartItems) => async (dispatch, getState) => {
     });
   }
 };
+
+
 
 export const getUserCart = () => async (dispatch, getState) => {
-  try {
-    dispatch({ type: "IS_FETCHING" });
+
+  try{
     const { data } = await api.get("/carts/users/cart");
-    // console.log(data)
+
+
+    console.log("Cart API response:", data);
+
     dispatch({
       type: "GET_USER_CART_PRODUCTS",
-      payload: data.products,
-      totalPrice: data.totalPrice,
-      cartId: data.cartId,
+      payload: data.products || [],
+      totalPrice: data.totalPrice ?? 0,
+      deliveryCharge: data.deliveryCharge ?? 0,
+      finalAmount: data.finalAmount ?? 0,
+      cartId: data.cartId ?? null,
     });
-    localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
-    dispatch({ type: "IS_SUCCESS" });
+
+    localStorage.setItem(
+      "cartItems",
+      JSON.stringify(getState().carts.cart)
+    );
+
+    return data;
+
   } catch (error) {
-    console.log(error);
-    dispatch({
-      type: "IS_ERROR",
-      payload:
-        error?.response?.data?.message ||
-        error?.response?.data?.error ||
-        error?.response?.data ||
-        error?.message ||
-        "Failed to create cart Items",
-    });
+
+        console.error("Get cart error:", error);
+      return null;
   }
-};
+}
 
-export const createRazorpayCheckoutOrder = (addressId) => async (dispatch) => {
+
+
+export const createRazorpayCheckoutOrder = () => async (dispatch) => {
   try {
-    dispatch({ type: "RAZORPAY_PAYMENT_START" });
-
-    // Creates internal PENDING order
-    const { data: internalOrder } = await api.post("/orders", {
-      addressId,
-    });
-
-    // Creates Razorpay Test Mode order
-    const { data: razorpayOrder } = await api.post("/payments/razorpay/order", {
-      orderId: internalOrder.orderId,
-    });
-
-    dispatch({
-      type: "RAZORPAY_ORDER_CREATED",
-      payload: {
-        internalOrder,
-        razorpayOrder,
-      },
-    });
-
-    // A thunk can return data to Checkout.jsx
-    return { internalOrder, razorpayOrder };
-  } catch (error) {
-    const message =
-      error?.response?.data?.message ||
-      error?.message ||
-      "Unable to start payment";
-
-    dispatch({
-      type: "RAZORPAY_PAYMENT_ERROR",
-      payload: message,
-    });
-
-    throw new Error(message);
-  }
-};
-
-export const verifyRazorpayPayment = (paymentData) => async (dispatch) => {
-  try {
-    const { data } = await api.post("/payments/razorpay/verify", paymentData);
-
-    dispatch({
-      type: "RAZORPAY_PAYMENT_VERIFIED",
-      payload: data,
-    });
+    // The backend calculates the payable amount from the logged-in user's cart.
+    const { data } = await api.post("/payments/razorpay/orders");
 
     return data;
   } catch (error) {
     const message =
       error?.response?.data?.message ||
+      error?.response?.data?.error ||
       error?.message ||
-      "Payment verification failed";
+      "Unable to create Razorpay order";
 
-    dispatch({
-      type: "RAZORPAY_PAYMENT_ERROR",
-      payload: message,
-    });
-
+    console.error("RAZORPAY ORDER CREATION ERROR:", error);
     throw new Error(message);
   }
 };
 
-export const createStripePaymentSecret =
-  (sendData) => async (dispatch, getState) => {
-    try {
-      dispatch({ type: "IS_FETCHING" });
-      const { data } = await api.post(
-        "/payments/stripe/client-secret",
-        sendData,
-      );
-      dispatch({ type: "CLIENT_SECRET", payload: data });
-      localStorage.setItem("client-secret", JSON.stringify(data));
-      dispatch({ type: "IS_SUCCESS" });
-    } catch (error) {
-      console.log(error);
-      toast.error(
-        error?.response?.data?.message || "Failed to create client secret",
-      );
-    }
-  };
+
+export const verifyRazorpayPayment = (paymentData) => async (dispatch) => {
+  try {
+    const { data } = await api.post(
+      "/order/users/payments/razorpay",
+      paymentData
+    );
+
+    dispatch({
+      type: "SET_ORDER_CONFIRMATION",
+      payload: data,
+    });
+
+    // Clear cart/payment data after the backend creates the order.
+    // Keep CHECKOUT_ADDRESS for the order confirmation screen.
+    localStorage.removeItem("cartItems");
+    localStorage.removeItem("client-secret");
+
+    dispatch({ type: "REMOVE_CLIENT_SECRET_ADDRESS" });
+    dispatch({ type: "CLEAR_CART" });
+
+    return data;
+  } catch (error) {
+    const message =
+      error?.response?.data?.message ||
+      error?.response?.data?.error ||
+      error?.message ||
+      "Razorpay payment verification failed";
+
+    console.error("RAZORPAY PAYMENT VERIFICATION ERROR:", error);
+    throw new Error(message);
+  }
+};
+
+
+
+export const createStripePaymentSecret = (sendData) => async (dispatch) => {
+  try {
+    dispatch({ type: "IS_FETCHING" });
+
+    const { data } = await api.post(
+      "/payments/stripe/client-secret",
+      sendData
+    );
+
+    // Backend returns the client secret as a plain string.
+    dispatch({
+      type: "CLIENT_SECRET",
+      payload: data,
+    });
+
+    dispatch({ type: "IS_SUCCESS" });
+
+    return data;
+  } catch (error) {
+    const message =
+      error?.response?.data?.message ||
+      error?.response?.data?.error ||
+      "Failed to create secure payment session";
+
+    dispatch({
+      type: "IS_ERROR",
+      payload: message,
+    });
+
+    toast.error(message);
+    return null;
+  }
+};
 
 export const stripePaymentConfirmation =
   (sendData, setErrorMessage, setLoading, toast) =>
-  async (dispatch, getState) => {
+  async (dispatch) => {
     try {
       setLoading(true);
       setErrorMessage("");
 
-      const response = await api.post("/order/users/payments/online", sendData);
-      console.log("API RESPONSE:", response.data);
-      localStorage.removeItem("CHECKOUT_ADDRESS");
-      if (response.data.payment.pgStatus === "succeeded") {
-        dispatch({ type: "SET_ORDER_CONFIRMATION", payload: response.data });
-        localStorage.removeItem("cartItems");
-        localStorage.removeItem("client-secret");
-        dispatch({ type: "REMOVE_CLIENT_SECRET_ADDRESS" });
-        dispatch({ type: "CLEAR_CART" });
-        toast.success("Order Accepted");
-      } else {
-        setErrorMessage("Not able to make api call ");
+      const { data } = await api.post(
+        "/order/users/payments/online",
+        sendData
+      );
+
+      if (data?.payment?.pgStatus !== "succeeded") {
+        throw new Error("The payment could not be verified.");
       }
+
+      dispatch({
+        type: "SET_ORDER_CONFIRMATION",
+        payload: data,
+      });
+
+      // Clear checkout data only after the backend confirms the order.
+      localStorage.removeItem("CHECKOUT_ADDRESS");
+      localStorage.removeItem("cartItems");
+      localStorage.removeItem("client-secret");
+
+      dispatch({ type: "REMOVE_CLIENT_SECRET_ADDRESS" });
+      dispatch({ type: "CLEAR_CART" });
+
+      toast.success("Order accepted successfully");
+
+      return data;
     } catch (error) {
       console.error("STRIPE CONFIRMATION ERROR:", error);
-      setErrorMessage("Payment Failed. Please try again");
+
+      const message =
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        "Payment verification failed. Please try again.";
+
+      setErrorMessage(message);
+      return null;
     } finally {
       setLoading(false);
     }
   };
+
 
 export const analyticsAction = () => async (dispatch) => {
   try {
