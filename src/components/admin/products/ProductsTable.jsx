@@ -52,6 +52,7 @@ export default function ProductsTable({
           image: item.image,
           description: item.description,
           category: getCategoryName(item),
+          sellerName: item.sellerName || "Unassigned",
           price: item.price,
           specialPrice: item.specialPrice,
           discount: item.discount,
@@ -63,6 +64,7 @@ export default function ProductsTable({
     [products],
   );
 
+  console.log(tableRecords)
   /* ---------- filters ---------- */
   const {
     search,
@@ -103,6 +105,8 @@ export default function ProductsTable({
         : []),
     ];
   }, [tableRecords, categoryOptionsProp, categoryFilter]);
+
+  console.log(categoryOptions)
 
   const statusOptions = useMemo(() => ["All", ...KNOWN_STOCK_STATUSES], []);
 

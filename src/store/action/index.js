@@ -1,34 +1,35 @@
 import api from "../../api/api";
 
-export const fetchProducts = (queryString) => async (dispatch) => {
-  try {
-    dispatch({ type: "IS_FETCHING" });
-    const { data } = await api.get(`/public/products?${queryString}`);
+export const fetchProducts =
+  (queryString = "pageNumber=0&pageSize=12") =>
+  async (dispatch) => {
+    try {
+      dispatch({ type: "IS_FETCHING" });
+      const { data } = await api.get(`/public/products?${queryString}`);
 
-    dispatch({
-      type: "FETCH_PRODUCTS",
-      payload: data.content,
-      pageNumber: data.pageNumber,
-      pageSize: data.pageSize,
-      totalElements: data.totalElements,
-      totalPages: data.totalPages,
-      lastPage: data.lastPage,
-    });
-    dispatch({ type: "IS_SUCCESS" });
-  } catch (error) {
-    console.log(error);
+      dispatch({
+        type: "FETCH_PRODUCTS",
+        payload: data.content || [],
+        pageNumber: data.pageNumber,
+        pageSize: data.pageSize,
+        totalElements: data.totalElements,
+        totalPages: data.totalPages,
+        lastPage: data.lastPage,
+      });
+      dispatch({ type: "IS_SUCCESS" });
+    } catch (error) {
 
-    dispatch({
-      type: "IS_ERROR",
-      payload:
-        error?.response?.data?.message ||
-        error?.response?.data?.error ||
-        error?.response?.data ||
-        error?.message ||
-        "Failed to fetch products",
-    });
-  }
-};
+      dispatch({
+        type: "IS_ERROR",
+        payload:
+          error?.response?.data?.message ||
+          error?.response?.data?.error ||
+          error?.response?.data ||
+          error?.message ||
+          "Failed to fetch products",
+      });
+    }
+  };
 
 export const fetchCategories =
   (queryOrPage = "pageNumber=0&pageSize=10", pageSize = 10) =>
@@ -46,7 +47,7 @@ export const fetchCategories =
 
       const { data } = await api.get(`/public/categories?${queryString}`);
 
-       // Storefront dropdown options.
+      // Storefront dropdown options.
       dispatch({
         type: "FETCH_CATEGORIES",
         payload: data.content || [],
@@ -57,11 +58,10 @@ export const fetchCategories =
         lastPage: data.lastPage,
       });
 
-      // admin category list in sync
       dispatch({
-        type: "FETCH_ADMIN_CATEGORIES",
-        payload: response.data,
-      });
+        type:"FETCH_ADMIN_CATEGORIES",
+        payload: data
+      })
 
       return data;
     } catch (error) {
@@ -260,124 +260,98 @@ const getCategoryError = (error) =>
   error?.message ||
   "Something went wrong with categories";
 
-
 export const addToCart =
   (data, qty = 1, toast) =>
   async (dispatch, getState) => {
     try {
       const existingProduct = getState().carts.cart.find(
-        (item) => item.productId === data.productId
+        (item) => item.productId === data.productId,
       );
 
       if (existingProduct) {
         // Increase quantity if the product is already in the cart.
         for (let i = 0; i < qty; i++) {
-          await api.put(
-            `/cart/products/${data.productId}/quantity/increase`
-          );
+          await api.put(`/cart/products/${data.productId}/quantity/increase`);
         }
       } else {
         // Add a new product to the backend cart.
-        await api.post(
-          `/carts/products/${data.productId}/quantity/${qty}`
-        );
+        await api.post(`/carts/products/${data.productId}/quantity/${qty}`);
       }
 
       // Fetch the updated cart and backend pricing.
       await dispatch(getUserCart());
 
       toast.success(`${data.productName} added to the cart`);
-
     } catch (error) {
       console.error("Add to cart error:", error);
 
       toast.error(
         error?.response?.data?.message ||
-        error?.response?.data?.error ||
-        "Unable to add product to cart"
+          error?.response?.data?.error ||
+          "Unable to add product to cart",
       );
     }
   };
 
-
-
 export const increaseCartQuantity =
-  (data, toast, currentQuantity, setCurrentQuantity) =>
-  async (dispatch) => {
+  (data, toast, currentQuantity, setCurrentQuantity) => async (dispatch) => {
     try {
       // Ask the backend to increase the product quantity.
-      await api.put(
-        `/cart/products/${data.productId}/quantity/increase`
-      );
+      await api.put(`/cart/products/${data.productId}/quantity/increase`);
 
       // Refresh the cart with the latest backend pricing.
       await dispatch(getUserCart());
 
       setCurrentQuantity(currentQuantity + 1);
-
     } catch (error) {
       console.error("Increase quantity error:", error);
 
       toast.error(
-        error?.response?.data?.message ||
-        "Unable to increase product quantity"
+        error?.response?.data?.message || "Unable to increase product quantity",
       );
     }
   };
 
+export const decreaseCartQuantity = (data, newQuantity) => async (dispatch) => {
+  try {
+    // Ask the backend to decrease the product quantity by one.
+    await api.put(`/cart/products/${data.productId}/quantity/delete`);
 
-export const decreaseCartQuantity =
-  (data, newQuantity) => async (dispatch) => {
-    try {
-      // Ask the backend to decrease the product quantity by one.
-      await api.put(
-        `/cart/products/${data.productId}/quantity/delete`
-      );
+    // Refresh products and pricing from the backend.
+    await dispatch(getUserCart());
+  } catch (error) {
+    console.error("Decrease quantity error:", error);
 
-      // Refresh products and pricing from the backend.
-      await dispatch(getUserCart());
+    toast.error(
+      error?.response?.data?.message || "Unable to decrease product quantity",
+    );
+  }
+};
 
-    } catch (error) {
-      console.error("Decrease quantity error:", error);
+export const removeFromCart = (data, toast) => async (dispatch, getState) => {
+  try {
+    const cartId = getState().carts.cartId;
 
-      toast.error(
-        error?.response?.data?.message ||
-        "Unable to decrease product quantity"
-      );
+    if (!cartId) {
+      toast.error("Cart not found");
+      return;
     }
-  };
 
+    // Remove the product from the backend cart.
+    await api.delete(`/carts/${cartId}/product/${data.productId}`);
 
-export const removeFromCart =
-  (data, toast) => async (dispatch, getState) => {
-    try {
-      const cartId = getState().carts.cartId;
+    // Refresh the cart and order summary.
+    await dispatch(getUserCart());
 
-      if (!cartId) {
-        toast.error("Cart not found");
-        return;
-      }
+    toast.success(`${data.productName} removed from cart`);
+  } catch (error) {
+    console.error("Remove cart item error:", error);
 
-      // Remove the product from the backend cart.
-      await api.delete(
-        `/carts/${cartId}/product/${data.productId}`
-      );
-
-      // Refresh the cart and order summary.
-      await dispatch(getUserCart());
-
-      toast.success(`${data.productName} removed from cart`);
-
-    } catch (error) {
-      console.error("Remove cart item error:", error);
-
-      toast.error(
-        error?.response?.data?.message ||
-        "Unable to remove product from cart"
-      );
-    }
-  };
-
+    toast.error(
+      error?.response?.data?.message || "Unable to remove product from cart",
+    );
+  }
+};
 
 export const authenticateSignInUser =
   (sendData, toast, reset, navigate, setLoader) => async (dispatch) => {
@@ -523,13 +497,9 @@ export const createUserCart = (sendCartItems) => async (dispatch) => {
   }
 };
 
-
-
 export const getUserCart = () => async (dispatch, getState) => {
-
-  try{
+  try {
     const { data } = await api.get("/carts/users/cart");
-
 
     console.log("Cart API response:", data);
 
@@ -542,21 +512,14 @@ export const getUserCart = () => async (dispatch, getState) => {
       cartId: data.cartId ?? null,
     });
 
-    localStorage.setItem(
-      "cartItems",
-      JSON.stringify(getState().carts.cart)
-    );
+    localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
 
     return data;
-
   } catch (error) {
-
-        console.error("Get cart error:", error);
-      return null;
+    console.error("Get cart error:", error);
+    return null;
   }
-}
-
-
+};
 
 export const createRazorpayCheckoutOrder = () => async (dispatch) => {
   try {
@@ -576,12 +539,11 @@ export const createRazorpayCheckoutOrder = () => async (dispatch) => {
   }
 };
 
-
 export const verifyRazorpayPayment = (paymentData) => async (dispatch) => {
   try {
     const { data } = await api.post(
       "/order/users/payments/razorpay",
-      paymentData
+      paymentData,
     );
 
     dispatch({
@@ -610,16 +572,11 @@ export const verifyRazorpayPayment = (paymentData) => async (dispatch) => {
   }
 };
 
-
-
 export const createStripePaymentSecret = (sendData) => async (dispatch) => {
   try {
     dispatch({ type: "IS_FETCHING" });
 
-    const { data } = await api.post(
-      "/payments/stripe/client-secret",
-      sendData
-    );
+    const { data } = await api.post("/payments/stripe/client-secret", sendData);
 
     // Backend returns the client secret as a plain string.
     dispatch({
@@ -647,16 +604,12 @@ export const createStripePaymentSecret = (sendData) => async (dispatch) => {
 };
 
 export const stripePaymentConfirmation =
-  (sendData, setErrorMessage, setLoading, toast) =>
-  async (dispatch) => {
+  (sendData, setErrorMessage, setLoading, toast) => async (dispatch) => {
     try {
       setLoading(true);
       setErrorMessage("");
 
-      const { data } = await api.post(
-        "/order/users/payments/online",
-        sendData
-      );
+      const { data } = await api.post("/order/users/payments/online", sendData);
 
       if (data?.payment?.pgStatus !== "succeeded") {
         throw new Error("The payment could not be verified.");
@@ -693,7 +646,6 @@ export const stripePaymentConfirmation =
       setLoading(false);
     }
   };
-
 
 export const analyticsAction = () => async (dispatch) => {
   try {
@@ -914,7 +866,7 @@ export const fetchCategoryOptions = () => async (dispatch) => {
     dispatch({
       type: "FETCH_CATEGORY_OPTIONS",
       payload: categories,
-    });
+    });   
 
     return categories;
   } catch (error) {
@@ -1803,8 +1755,6 @@ export const deleteSellerProduct = (product, toast) => async () => {
   }
 };
 
-
-
 // ==========================================
 // Seller - Orders
 // ==========================================
@@ -1817,7 +1767,7 @@ export const fetchSellerOrders =
       dispatch({ type: "SELLER_ORDERS_LOADING" });
 
       const { data } = await api.get(
-        `/seller/orders${queryString ? `?${queryString}` : ""}`
+        `/seller/orders${queryString ? `?${queryString}` : ""}`,
       );
 
       dispatch({
@@ -1878,8 +1828,7 @@ export const fetchSellerOrderDetails = (orderId) => async (dispatch) => {
 
 // Update the fulfillment status of one seller-owned order item.
 export const updateSellerOrderItemStatus =
-  (orderItemId, status) =>
-  async (dispatch) => {
+  (orderItemId, status) => async (dispatch) => {
     try {
       dispatch({
         type: "SELLER_ORDER_STATUS_UPDATING",
@@ -1888,7 +1837,7 @@ export const updateSellerOrderItemStatus =
 
       const { data } = await api.patch(
         `/seller/orders/items/${orderItemId}/status`,
-        { status }
+        { status },
       );
 
       // Update the item in both the order list and order details.
@@ -1914,7 +1863,7 @@ export const updateSellerOrderItemStatus =
     }
   };
 
-  // Fetch dashboard statistics and widgets for the logged-in seller.
+// Fetch dashboard statistics and widgets for the logged-in seller.
 export const fetchSellerDashboard = () => async (dispatch) => {
   try {
     dispatch({ type: "SELLER_DASHBOARD_LOADING" });
@@ -1942,8 +1891,6 @@ export const fetchSellerDashboard = () => async (dispatch) => {
     return null;
   }
 };
-
-
 
 // Fetch analytics data for the logged-in seller.
 // fromDate and toDate are passed as query parameters.
@@ -1979,4 +1926,3 @@ export const fetchSellerAnalytics = (fromDate, toDate) => async (dispatch) => {
     return null;
   }
 };
-

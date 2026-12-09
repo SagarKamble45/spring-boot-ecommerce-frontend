@@ -46,6 +46,7 @@ const Categories = () => {
   // Fetch distribution independently.
   useEffect(() => {
     dispatch(fetchCategoryDistribution());
+    dispatch
   }, [dispatch]);
 
   const {

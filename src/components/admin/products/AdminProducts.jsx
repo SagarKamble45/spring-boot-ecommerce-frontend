@@ -38,11 +38,13 @@ function AdminProducts() {
     recentProducts = [],
     recentProductsLoading,
     recentProductsError,
-
-    categoryOptions = [],
-    categoryOptionsLoading,
-    categoryOptionsError,
   } = useSelector((state) => state.products);
+
+  const {
+  categoryOptions = [],
+  categoryOptionsLoading,
+  categoryOptionsError,
+} = useSelector((state) => state.category);
 
   const { refresh } = useAdminProductFilter();
 

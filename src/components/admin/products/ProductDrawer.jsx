@@ -1,3 +1,4 @@
+
 import { DetailList } from "../../shared/Detailsdrawer";
 import ProductImage from "./ProductImage";
 import { StockBadge } from "./StockBadge";
@@ -34,6 +35,7 @@ export default function ProductDrawer({ product }) {
         items={[
           ["Product ID", `#${product.id}`],
           ["Category", product.category || "—"],
+          ["Seller", product.sellerName || "Unassigned"],
           ["Price", formatAmount(product.price)],
           [
             "Special price",
